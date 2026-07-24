@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Excel → SQL Converter</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- SheetJS for reading Excel files -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <!-- Background grain overlay -->
+  <div class="grain"></div>
+
+  <div class="app-wrapper">
+
+    <!-- ── HEADER ── -->
+    <header class="site-header">
+      <div class="header-badge">TOOL</div>
+      <h1 class="site-title">Excel <span class="arrow">→</span> SQL</h1>
+      <p class="site-subtitle">Upload Excel &nbsp;·&nbsp; Convert &nbsp;·&nbsp; Download SQL</p>
+    </header>
+
+    <!-- ── MODE SELECTION SECTION ── -->
+    <section class="section mode-section" id="modeSection">
+      <div class="section-label">01 &nbsp; SELECT TYPE</div>
+
+      <div class="mode-grid">
+        <button class="mode-card" id="modeCourseBtn" data-mode="course" type="button">
+          <span class="mode-icon">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M13 4L23 9L13 14L3 9L13 4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 11.5V17C7 17 9.5 19.5 13 19.5C16.5 19.5 19 17 19 17V11.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="mode-title">Course / Internship</span>
+          <span class="mode-sub">Name · Domain · Duration · Dates</span>
+        </button>
+
+        <button class="mode-card" id="modeHackathonBtn" data-mode="hackathon" type="button">
+          <span class="mode-icon">
+            <svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M8 4H18V11C18 14.3137 15.3137 17 12 17V17C8.68629 17 6 14.3137 6 11V4H8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18 6H21C21 6 21 10 17.5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M8 6H5C5 6 5 10 8.5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 17V21M8 22H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+          <span class="mode-title">Hackathon</span>
+          <span class="mode-sub">Event · Certificate Type · Dates</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ── UPLOAD SECTION ── -->
+    <section class="section upload-section hidden" id="uploadSection">
+      <div class="section-label">02 &nbsp; UPLOAD</div>
+
+      <div class="mode-active-bar" id="modeActiveBar">
+        <span class="mode-active-chip" id="modeActiveLabel"></span>
+        <button class="ghost-btn" id="changeModeBtn" type="button">Change Type</button>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".xlsx,.xls" hidden />
+        <div class="drop-icon">
+          <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+            <path d="M20 28V12M20 12L13 19M20 12L27 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M8 30h24" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <p class="drop-main">Drop Excel file here</p>
+        <p class="drop-sub">or <span class="drop-link" id="browseBtn">click to upload</span></p>
+        <p class="drop-accept">.xlsx &nbsp;/&nbsp; .xls</p>
+      </div>
+
+      <div class="upload-status" id="uploadStatus"></div>
+    </section>
+
+    <!-- ── DATA TABLE SECTION ── -->
+    <section class="section table-section hidden" id="tableSection">
+      <div class="section-label">03 &nbsp; PREVIEW</div>
+
+      <div class="table-meta">
+        <div class="meta-chip" id="totalCount">Total Rows: 0</div>
+        <div class="meta-chip accent" id="selectedCount">Selected Rows: 0</div>
+        <div class="select-controls">
+          <button class="ghost-btn" id="selectAllBtn">Select All</button>
+          <button class="ghost-btn" id="deselectAllBtn">Deselect All</button>
+        </div>
+      </div>
+
+      <div class="table-scroll-wrap">
+        <table class="data-table" id="dataTable">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── ACTION BUTTONS ── -->
+    <section class="section actions-section hidden" id="actionsSection">
+      <div class="section-label">04 &nbsp; GENERATE</div>
+
+      <div class="action-row">
+        <button class="action-btn secondary" id="genSelectedBtn">
+          <span class="btn-icon">◈</span>
+          Generate SQL — Selected Rows
+        </button>
+        <button class="action-btn primary" id="genAllBtn">
+          <span class="btn-icon">◉</span>
+          Generate SQL — All Rows
+        </button>
+      </div>
+    </section>
+
+    <!-- ── SQL PREVIEW SECTION ── -->
+    <section class="section sql-section hidden" id="sqlSection">
+      <div class="section-label">05 &nbsp; OUTPUT</div>
+
+      <div class="sql-toolbar">
+        <div class="sql-stats" id="sqlStats"></div>
+        <div class="sql-tools">
+          <button class="ghost-btn" id="copyBtn">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="4" y="4" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M2 10V2h8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Copy
+          </button>
+          <button class="action-btn download-btn" id="downloadBtn">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v7M7 9L4 6M7 9l3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 12h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            Download SQL
+          </button>
+        </div>
+      </div>
+
+      <pre class="sql-preview" id="sqlPreview"></pre>
+    </section>
+
+    <!-- ── FOOTER ── -->
+    <footer class="site-footer">
+      <span>Runs locally &nbsp;·&nbsp; No backend &nbsp;·&nbsp; No data leaves your machine</span>
+    </footer>
+
+  </div><!-- /.app-wrapper -->
+
+  <script src="script.js"></script>
+</body>
+</html>
